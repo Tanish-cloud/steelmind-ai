@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+{% block title %}Safety Detector{% endblock %}
+{% block breadcrumb %}<span>Safety Detector</span>{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+  <div class="page-header mb-3">
+    <h2 class="page-title"><i class="bi bi-shield-exclamation me-2 text-accent"></i>Safety Risk Detector</h2>
+    <p class="page-desc">Describe a workplace situation to detect violations, hazards, and get PPE recommendations instantly.</p>
+  </div>
+
+  <!-- Quick examples -->
+  <div class="mb-3">
+    <small class="text-muted d-block mb-2">Quick examples:</small>
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-sm btn-outline-secondary example-btn"
+        data-text="Workers are operating an overhead crane in the melt shop without a banksman. The floor below the load path is not cordoned off and other workers are present underneath.">
+        Crane operation
+      </button>
+      <button class="btn btn-sm btn-outline-secondary example-btn"
+        data-text="A maintenance crew is working on a hot gas pipeline without isolating the line. No permit-to-work has been issued and the area has no ventilation.">
+        Hot work without permit
+      </button>
+      <button class="btn btn-sm btn-outline-secondary example-btn"
+        data-text="Workers in the casting area are wearing regular safety boots and hard hats but no face shields or heat-resistant gloves while handling molten steel ladles.">
+        Inadequate PPE
+      </button>
+      <button class="btn btn-sm btn-outline-secondary example-btn"
+        data-text="An electrical panel in the rolling mill is open and unguarded. A worker nearby is using a metal tool and the floor is wet from a recent coolant leak.">
+        Electrical hazard
+      </button>
+    </div>
+  </div>
+
+  <!-- Two-column layout -->
+  <div class="row g-4">
+
+    <!-- Left: Input -->
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header"><i class="bi bi-pencil-square me-2"></i>Situation Description</div>
+        <div class="card-body d-flex flex-column">
+          <textarea id="situationInput" class="form-control flex-grow-1 incident-textarea"
+            placeholder="Describe the current workplace situation in detail — what is happening, where, who is involved, what equipment is in use, and what conditions are present…"
+            rows="12"></textarea>
+          <div class="d-flex justify-content-between align-items-center mt-3">
+            <small class="text-muted" id="charCount">0 / 3000 characters</small>
+            <button class="btn btn-accent" id="detectBtn">
+              <i class="bi bi-shield-fill-check me-2"></i>Detect Risks
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Results -->
+    <div class="col-lg-6">
+      <div id="detectLoading" class="card h-100 d-none">
+        <div class="card-body d-flex flex-column align-items-center justify-content-center py-5">
+          <div class="spinner-border text-accent mb-3"></div>
+          <p class="text-muted">Scanning for safety risks…</p>
+        </div>
+      </div>
+
+      <div id="detectEmpty" class="card h-100">
+        <div class="card-body d-flex flex-column align-items-center justify-content-center py-5">
+          <i class="bi bi-shield-fill-check fs-1 text-muted mb-3"></i>
+          <p class="text-muted">Detection results will appear here.</p>
+        </div>
+      </div>
+
+      <div id="detectResult" class="d-none">
+        <!-- Risk badge -->
+        <div class="mb-3" id="riskBadgeContainer"></div>
+
+        <!-- Violations -->
+        <div class="card mb-3 border-danger-subtle">
+          <div class="card-header text-danger-emphasis">
+            <i class="bi bi-x-octagon-fill me-2 text-danger"></i>Violations Detected
+          </div>
+          <div class="card-body" id="violationsList"></div>
+        </div>
+
+        <!-- Hazards -->
+        <div class="card mb-3 border-warning-subtle">
+          <div class="card-header text-warning-emphasis">
+            <i class="bi bi-exclamation-triangle-fill me-2 text-warning"></i>Identified Hazards
+          </div>
+          <div class="card-body" id="hazardsList"></div>
+        </div>
+
+        <!-- PPE + Corrective side by side -->
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <div class="card h-100">
+              <div class="card-header">
+                <i class="bi bi-person-fill-gear me-2 text-accent"></i>Recommended PPE
+              </div>
+              <div class="card-body" id="ppeList"></div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="card h-100">
+              <div class="card-header">
+                <i class="bi bi-tools me-2 text-accent"></i>Corrective Actions
+              </div>
+              <div class="card-body" id="correctiveList"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Download report -->
+        <button class="btn btn-outline-accent w-100" id="downloadReportBtn">
+          <i class="bi bi-file-earmark-pdf me-2"></i>Download PDF Report
+        </button>
+      </div>
+    </div>
+
+  </div><!-- end .row -->
+
+  <!-- History -->
+  {% if recent_safety %}
+  <div class="mt-5 pt-4" style="border-top: 2px solid var(--border);">
+    <h5 class="mb-3">
+      <i class="bi bi-clock-history me-2 text-accent"></i>Recent Safety Checks
+    </h5>
+    <div class="table-responsive">
+      <table class="table table-dark table-hover align-middle">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Situation</th>
+            <th>Risk</th>
+            <th>Date</th>
+            <th>Report</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in recent_safety %}
+          <tr>
+            <td class="text-muted">{{ s.id }}</td>
+            <td>{{ s.situation[:80] }}{% if s.situation|length > 80 %}…{% endif %}</td>
+            <td>
+              <span class="badge
+                {% if s.risk_level == 'Critical' %}bg-danger
+                {% elif s.risk_level == 'High' %}bg-warning text-dark
+                {% elif s.risk_level == 'Medium' %}bg-info text-dark
+                {% else %}bg-success{% endif %}">
+                {{ s.risk_level }}
+              </span>
+            </td>
+            <td class="text-muted">{{ s.timestamp[:10] if s.timestamp else '' }}</td>
+            <td>
+              <a href="/api/report/safety/{{ s.id }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-download"></i>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const situationInput  = document.getElementById('situationInput');
+const detectBtn       = document.getElementById('detectBtn');
+const charCount       = document.getElementById('charCount');
+const detectEmpty     = document.getElementById('detectEmpty');
+const detectLoading   = document.getElementById('detectLoading');
+const detectResult    = document.getElementById('detectResult');
+let currentSafetyId   = null;
+
+situationInput.addEventListener('input', () => {
+  charCount.textContent = `${situationInput.value.length} / 3000 characters`;
+});
+
+document.querySelectorAll('.example-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    situationInput.value = btn.dataset.text;
+    situationInput.dispatchEvent(new Event('input'));
+  });
+});
+
+detectBtn.addEventListener('click', detectRisks);
+
+async function detectRisks() {
+  const situation = situationInput.value.trim();
+  if (situation.length < 10) { alert('Please describe the situation in more detail.'); return; }
+
+  detectEmpty.classList.add('d-none');
+  detectResult.classList.add('d-none');
+  detectLoading.classList.remove('d-none');
+  detectBtn.disabled = true;
+
+  try {
+    const res  = await fetch('/api/safety/detect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ situation }),
+    });
+    const data = await res.json();
+    detectLoading.classList.add('d-none');
+    detectBtn.disabled = false;
+
+    if (!res.ok) {
+      alert(data.error || 'Detection failed.');
+      detectEmpty.classList.remove('d-none');
+      return;
+    }
+
+    currentSafetyId = data.safety_id;
+    renderResult(data);
+
+  } catch (e) {
+    detectLoading.classList.add('d-none');
+    detectBtn.disabled = false;
+    detectEmpty.classList.remove('d-none');
+    alert('Network error — please try again.');
+  }
+}
+
+function renderResult(data) {
+  const riskColors = { Critical: 'danger', High: 'warning', Medium: 'info', Low: 'success' };
+  const color = riskColors[data.risk_level] || 'secondary';
+
+  document.getElementById('riskBadgeContainer').innerHTML =
+    `<span class="badge bg-${color} fs-5 px-4 py-2">
+       <i class="bi bi-shield-${color === 'success' ? 'check' : 'exclamation'}-fill me-2"></i>
+       ${data.risk_level} Risk
+     </span>`;
+
+  const toList = items =>
+    (Array.isArray(items) ? items : (items ? [items] : []))
+      .filter(Boolean)
+      .map(i => `<li class="mb-1">${esc(String(i))}</li>`)
+      .join('');
+
+  const wrapList = (items, emptyMsg) => {
+    const html = toList(items);
+    return html
+      ? `<ul class="mb-0 ps-3">${html}</ul>`
+      : `<p class="text-muted mb-0 fst-italic">${emptyMsg}</p>`;
+  };
+
+  document.getElementById('violationsList').innerHTML  = wrapList(data.violations,        'No violations detected.');
+  document.getElementById('hazardsList').innerHTML     = wrapList(data.hazards,           'No hazards identified.');
+  document.getElementById('ppeList').innerHTML         = wrapList(data.recommended_ppe,   'No PPE changes required.');
+  document.getElementById('correctiveList').innerHTML  = wrapList(data.corrective_actions,'No actions required.');
+
+  detectResult.classList.remove('d-none');
+}
+
+document.getElementById('downloadReportBtn').addEventListener('click', () => {
+  if (currentSafetyId) window.location.href = `/api/report/safety/${currentSafetyId}`;
+});
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+</script>
+{% endblock %}

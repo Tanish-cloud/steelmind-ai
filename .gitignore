@@ -1,0 +1,46 @@
+# ─── Environment & Secrets ───────────────────────────────────────────────────
+.env
+*.env
+
+# ─── Python ───────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# ─── Virtual Environment ─────────────────────────────────────────────────────
+venv/
+env/
+.venv/
+
+# ─── Database ─────────────────────────────────────────────────────────────────
+instance/
+*.db
+*.sqlite
+*.sqlite3
+
+# ─── RAG Data (regenerated from uploaded PDFs) ─────────────────────────────────
+data/faiss_index/
+uploads/*
+!uploads/.gitkeep
+
+# ─── Logs & Reports ─────────────────────────────────────────────────────────────
+logs/*
+!logs/.gitkeep
+logs/reports/*
+!logs/reports/.gitkeep
+
+# ─── IDE / OS ─────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# ─── Test artifacts ─────────────────────────────────────────────────────────────
+.pytest_cache/
+*.cover
+htmlcov/

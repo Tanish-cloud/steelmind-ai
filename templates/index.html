@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block breadcrumb %}<span>Home</span>{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+  <div class="hero-glow"></div>
+  <div class="hero-content">
+    <div class="hero-badge"><i class="bi bi-shield-fill-check me-2"></i>Industrial Safety Intelligence</div>
+    <h1 class="hero-title">SteelMind <span class="text-accent">AI</span></h1>
+    <p class="hero-subtitle">
+      AI-powered safety intelligence for steel manufacturing plants.<br>
+      Instant incident analysis, hazard detection, and RAG-powered safety Q&amp;A.
+    </p>
+    <div class="hero-cta">
+      <a href="{{ url_for('chatbot') }}" class="btn btn-accent btn-lg">
+        <i class="bi bi-chat-dots-fill me-2"></i>Ask Safety Chatbot
+      </a>
+      <a href="{{ url_for('incident') }}" class="btn btn-outline-accent btn-lg">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>Analyze Incident
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Feature cards -->
+<div class="container-fluid px-4 pb-5">
+  <div class="row g-4">
+
+    <div class="col-md-6 col-xl-3">
+      <a href="{{ url_for('chatbot') }}" class="card feature-card text-decoration-none">
+        <div class="card-body">
+          <div class="feature-icon"><i class="bi bi-chat-dots-fill"></i></div>
+          <h5 class="feature-title">Safety Chatbot</h5>
+          <p class="feature-desc">Query your safety documents using hybrid RAG — BM25 + FAISS semantic search.</p>
+          <span class="feature-arrow"><i class="bi bi-arrow-right-circle-fill"></i></span>
+        </div>
+      </a>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+      <a href="{{ url_for('incident') }}" class="card feature-card text-decoration-none">
+        <div class="card-body">
+          <div class="feature-icon accent-red"><i class="bi bi-exclamation-triangle-fill"></i></div>
+          <h5 class="feature-title">Incident Analyzer</h5>
+          <p class="feature-desc">Submit incident descriptions and get root-cause analysis, risk levels, and corrective actions.</p>
+          <span class="feature-arrow"><i class="bi bi-arrow-right-circle-fill"></i></span>
+        </div>
+      </a>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+      <a href="{{ url_for('safety') }}" class="card feature-card text-decoration-none">
+        <div class="card-body">
+          <div class="feature-icon accent-red"><i class="bi bi-shield-exclamation"></i></div>
+          <h5 class="feature-title">Safety Detector</h5>
+          <p class="feature-desc">Describe a live workplace situation and instantly detect violations, hazards, and required PPE.</p>
+          <span class="feature-arrow"><i class="bi bi-arrow-right-circle-fill"></i></span>
+        </div>
+      </a>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+      <a href="{{ url_for('upload') }}" class="card feature-card text-decoration-none">
+        <div class="card-body">
+          <div class="feature-icon accent-blue"><i class="bi bi-cloud-upload-fill"></i></div>
+          <h5 class="feature-title">Document Upload</h5>
+          <p class="feature-desc">Upload SOPs, safety manuals, and regulatory docs to build your plant's knowledge base.</p>
+          <span class="feature-arrow"><i class="bi bi-arrow-right-circle-fill"></i></span>
+        </div>
+      </a>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+      <a href="{{ url_for('dashboard') }}" class="card feature-card text-decoration-none">
+        <div class="card-body">
+          <div class="feature-icon accent-green"><i class="bi bi-bar-chart-fill"></i></div>
+          <h5 class="feature-title">Analytics Dashboard</h5>
+          <p class="feature-desc">Track query trends, incident risk distribution, and safety check statistics.</p>
+          <span class="feature-arrow"><i class="bi bi-arrow-right-circle-fill"></i></span>
+        </div>
+      </a>
+    </div>
+
+  </div>
+
+  <!-- Stack badges -->
+  <div class="stack-row mt-5">
+    <span class="stack-badge"><i class="bi bi-cpu me-1"></i>Llama 3.3 · 70B</span>
+    <span class="stack-badge"><i class="bi bi-search me-1"></i>FAISS + BM25 Hybrid RAG</span>
+    <span class="stack-badge"><i class="bi bi-database me-1"></i>SQLite Analytics</span>
+    <span class="stack-badge"><i class="bi bi-file-earmark-pdf me-1"></i>PDF Reports</span>
+    <span class="stack-badge"><i class="bi bi-shield-check me-1"></i>Safety Intelligence</span>
+  </div>
+</div>
+{% endblock %}

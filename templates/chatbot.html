@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% block title %}Safety Chatbot{% endblock %}
+{% block breadcrumb %}<span>Safety Chatbot</span>{% endblock %}
+
+{% block content %}
+<div class="chat-layout">
+
+  <!-- Chat panel -->
+  <div class="chat-panel">
+    <div class="chat-header">
+      <div class="chat-header-info">
+        <div class="chat-avatar"><i class="bi bi-shield-fill-check"></i></div>
+        <div>
+          <div class="chat-title">Safety Intelligence Assistant</div>
+          <div class="chat-subtitle">
+            {% if rag_ready %}
+              <span class="dot-green"></span> Knowledge base ready
+            {% else %}
+              <span class="dot-amber"></span> No knowledge base — <a href="{{ url_for('upload') }}" class="text-accent">upload documents</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-sm btn-ghost" id="clearChatBtn" title="Clear chat">
+        <i class="bi bi-trash3"></i>
+      </button>
+    </div>
+
+    <div class="chat-messages" id="chatMessages">
+      <div class="message message-ai">
+        <div class="message-bubble">
+          <p class="mb-1">Hello! I'm the SteelMind Safety Assistant.</p>
+          {% if rag_ready %}
+            <p class="mb-0">Your knowledge base is loaded. Ask me anything about your plant's safety documents, SOPs, or regulations.</p>
+          {% else %}
+            <p class="mb-0">No documents are indexed yet. Please <a href="{{ url_for('upload') }}" class="text-accent">upload safety documents</a> first to enable Q&amp;A.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-input-row">
+      <textarea
+        id="chatInput"
+        class="chat-textarea"
+        placeholder="Ask about safety procedures, regulations, hazard controls…"
+        rows="1"
+        {% if not rag_ready %}disabled{% endif %}
+      ></textarea>
+      <button class="btn btn-accent" id="sendBtn" {% if not rag_ready %}disabled{% endif %}>
+        <i class="bi bi-send-fill"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Sidebar: suggested questions -->
+  <div class="chat-sidebar">
+    <div class="cs-section">
+      <div class="cs-title"><i class="bi bi-lightbulb me-2"></i>Suggested Questions</div>
+      <div class="suggestion-list">
+        <button class="suggestion-btn">What PPE is required near the blast furnace?</button>
+        <button class="suggestion-btn">Describe the lockout/tagout procedure.</button>
+        <button class="suggestion-btn">What are the emergency evacuation steps?</button>
+        <button class="suggestion-btn">What are the hot metal handling safety rules?</button>
+        <button class="suggestion-btn">List fire hazard controls in the coke plant.</button>
+      </div>
+    </div>
+
+    <div class="cs-section mt-3">
+      <div class="cs-title"><i class="bi bi-graph-up me-2"></i>This Session</div>
+      <div class="session-stat" id="sessionQueryCount">0 queries sent</div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const chatMessages   = document.getElementById('chatMessages');
+const chatInput      = document.getElementById('chatInput');
+const sendBtn        = document.getElementById('sendBtn');
+const clearChatBtn   = document.getElementById('clearChatBtn');
+const sessionCounter = document.getElementById('sessionQueryCount');
+let sessionQueries   = 0;
+let lastQueryId      = null;
+
+// ── Auto-resize textarea ─────────────────────────────────────────────────────
+chatInput.addEventListener('input', () => {
+  chatInput.style.height = 'auto';
+  chatInput.style.height = Math.min(chatInput.scrollHeight, 120) + 'px';
+});
+
+// ── Send on Enter (Shift+Enter = newline) ────────────────────────────────────
+chatInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+sendBtn.addEventListener('click', sendMessage);
+
+// ── Suggestion buttons ───────────────────────────────────────────────────────
+document.querySelectorAll('.suggestion-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    chatInput.value = btn.textContent;
+    sendMessage();
+  });
+});
+
+// ── Clear chat ───────────────────────────────────────────────────────────────
+clearChatBtn.addEventListener('click', () => {
+  chatMessages.innerHTML = '';
+  sessionQueries = 0;
+  sessionCounter.textContent = '0 queries sent';
+});
+
+// ── Core: send message ───────────────────────────────────────────────────────
+async function sendMessage() {
+  const query = chatInput.value.trim();
+  if (!query) return;
+
+  appendMessage('user', query);
+  chatInput.value = '';
+  chatInput.style.height = 'auto';
+  sendBtn.disabled = true;
+
+  const typingId = appendTyping();
+
+  try {
+    const res  = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query }),
+    });
+    const data = await res.json();
+    removeTyping(typingId);
+
+    if (res.ok) {
+      lastQueryId = data.query_id;
+      appendAIMessage(data);
+      sessionQueries++;
+      sessionCounter.textContent = `${sessionQueries} quer${sessionQueries === 1 ? 'y' : 'ies'} sent`;
+    } else {
+      appendError(data.error || 'Request failed.');
+    }
+  } catch (err) {
+    removeTyping(typingId);
+    appendError('Network error — please try again.');
+  } finally {
+    sendBtn.disabled = false;
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+}
+
+function appendMessage(role, text) {
+  const div = document.createElement('div');
+  div.className = `message message-${role}`;
+  div.innerHTML = `<div class="message-bubble">${escHtml(text)}</div>`;
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function appendAIMessage(data) {
+  const sources = (data.sources || []).slice(0, 3);
+  const conf    = Math.round(data.confidence || 0);
+
+  let sourcesHtml = '';
+  if (sources.length) {
+    sourcesHtml = `<div class="msg-sources">
+      <small class="text-muted"><i class="bi bi-journals me-1"></i>Sources: ${sources.map(s => {
+        const file = s.file || s.source || 'Unknown';
+        const page = (s.page !== undefined && s.page !== null && s.page !== 'N/A') ? ` (p.${Number(s.page) + 1})` : '';
+        return `<span class="src-badge">${escHtml(file)}${page}</span>`;
+      }).join(' ')}</small>
+    </div>`;
+  }
+
+  const feedbackHtml = `<div class="msg-feedback" data-qid="${data.query_id}">
+    <small class="text-muted me-2">Helpful?</small>
+    <button class="fb-btn" data-val="positive"><i class="bi bi-hand-thumbs-up"></i></button>
+    <button class="fb-btn" data-val="negative"><i class="bi bi-hand-thumbs-down"></i></button>
+    <span class="conf-badge" title="Semantic similarity between your question and the retrieved document chunks">Relevance: ${conf}%</span>
+  </div>`;
+
+  const div = document.createElement('div');
+  div.className = 'message message-ai';
+  div.innerHTML = `<div class="message-bubble">${escHtml(data.answer)}${sourcesHtml}${feedbackHtml}</div>`;
+
+  div.querySelectorAll('.fb-btn').forEach(btn => {
+    btn.addEventListener('click', () => submitFeedback(data.query_id, btn.dataset.val, div));
+  });
+
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function appendError(msg) {
+  const div = document.createElement('div');
+  div.className = 'message message-ai';
+  div.innerHTML = `<div class="message-bubble message-error"><i class="bi bi-exclamation-circle me-2"></i>${escHtml(msg)}</div>`;
+  chatMessages.appendChild(div);
+}
+
+function appendTyping() {
+  const id  = 'typing-' + Date.now();
+  const div = document.createElement('div');
+  div.id = id;
+  div.className = 'message message-ai';
+  div.innerHTML = `<div class="message-bubble typing-bubble"><span></span><span></span><span></span></div>`;
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+  return id;
+}
+
+function removeTyping(id) {
+  document.getElementById(id)?.remove();
+}
+
+async function submitFeedback(queryId, val, container) {
+  await fetch('/api/chat/feedback', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query_id: queryId, feedback: val }),
+  });
+  const fb = container.querySelector('.msg-feedback');
+  if (fb) fb.innerHTML = `<small class="text-muted"><i class="bi bi-check-circle me-1 text-success"></i>Thanks for your feedback!</small>`;
+}
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/\n/g,'<br>');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% block title %}Incident Analyzer{% endblock %}
+{% block breadcrumb %}<span>Incident Analyzer</span>{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+  <div class="page-header mb-3">
+    <h2 class="page-title"><i class="bi bi-exclamation-triangle-fill me-2 text-accent"></i>Incident Analyzer</h2>
+    <p class="page-desc">Describe a workplace incident to receive AI-powered root-cause analysis, risk assessment, and corrective actions.</p>
+  </div>
+
+  <!-- Quick examples — ABOVE the two-column row, no overlap possible -->
+  <div class="mb-3">
+    <small class="text-muted d-block mb-2">Quick examples:</small>
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-sm btn-outline-secondary example-btn"
+        data-text="A worker slipped on oil spillage near the blast furnace tap hole area. The worker was not wearing non-slip boots and there were no wet floor signs in the area.">
+        Slip near furnace
+      </button>
+      <button class="btn btn-sm btn-outline-secondary example-btn"
+        data-text="During coke pushing operation, a worker entered the hot zone without heat-resistant PPE. The supervisor was not present and lockout-tagout was not followed.">
+        PPE violation
+      </button>
+      <button class="btn btn-sm btn-outline-secondary example-btn"
+        data-text="A crane cable snapped during ladle transfer, dropping the ladle 2 meters. No injuries occurred but the area was not cordoned off and workers were present below.">
+        Crane incident
+      </button>
+    </div>
+  </div>
+
+  <!-- Two-column layout: input | results -->
+  <div class="row g-4">
+
+    <!-- Left: Input -->
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header"><i class="bi bi-pencil-square me-2"></i>Incident Description</div>
+        <div class="card-body d-flex flex-column">
+          <textarea id="incidentInput" class="form-control flex-grow-1 incident-textarea"
+            placeholder="Describe what happened in detail. Include location, activity, personnel involved, equipment, and any observed conditions…"
+            rows="12"></textarea>
+          <div class="d-flex justify-content-between align-items-center mt-3">
+            <small class="text-muted" id="charCount">0 / 3000 characters</small>
+            <button class="btn btn-accent" id="analyzeBtn">
+              <i class="bi bi-cpu me-2"></i>Analyze Incident
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Results -->
+    <div class="col-lg-6">
+      <div id="analysisLoading" class="card h-100 d-none">
+        <div class="card-body d-flex flex-column align-items-center justify-content-center py-5">
+          <div class="spinner-border text-accent mb-3"></div>
+          <p class="text-muted">Analyzing incident…</p>
+        </div>
+      </div>
+
+      <div id="analysisEmpty" class="card h-100">
+        <div class="card-body d-flex flex-column align-items-center justify-content-center py-5">
+          <i class="bi bi-cpu fs-1 text-muted mb-3"></i>
+          <p class="text-muted">Analysis results will appear here.</p>
+        </div>
+      </div>
+
+      <div id="analysisResult" class="d-none">
+        <div class="risk-header mb-3" id="riskBadgeContainer"></div>
+
+        <div class="card mb-3">
+          <div class="card-header"><i class="bi bi-file-text me-2"></i>Executive Summary</div>
+          <div class="card-body" id="summaryText"></div>
+        </div>
+
+        <div class="card mb-3">
+          <div class="card-header"><i class="bi bi-diagram-3 me-2"></i>Root Cause</div>
+          <div class="card-body" id="rootCauseText"></div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <div class="card h-100">
+              <div class="card-header"><i class="bi bi-tools me-2"></i>Corrective Actions</div>
+              <div class="card-body" id="correctiveList"></div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="card h-100">
+              <div class="card-header"><i class="bi bi-shield-check me-2"></i>Preventive Measures</div>
+              <div class="card-body" id="preventiveList"></div>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-outline-accent w-100" id="downloadReportBtn">
+          <i class="bi bi-file-earmark-pdf me-2"></i>Download PDF Report
+        </button>
+      </div>
+    </div>
+
+  </div><!-- end .row -->
+
+  <!-- History — sits cleanly BELOW the row, full width -->
+  {% if recent_incidents %}
+  <div class="mt-5 pt-4" style="border-top: 2px solid var(--border);">
+    <h5 class="mb-3">
+      <i class="bi bi-clock-history me-2 text-accent"></i>Recent Analyses
+    </h5>
+    <div class="table-responsive">
+      <table class="table table-dark table-hover align-middle">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Description</th>
+            <th>Risk</th>
+            <th>Date</th>
+            <th>Report</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for inc in recent_incidents %}
+          <tr>
+            <td class="text-muted">{{ inc.id }}</td>
+            <td>{{ inc.description[:80] }}{% if inc.description|length > 80 %}…{% endif %}</td>
+            <td>
+              <span class="badge
+                {% if inc.risk_level == 'Critical' %}bg-danger
+                {% elif inc.risk_level == 'High' %}bg-warning text-dark
+                {% elif inc.risk_level == 'Medium' %}bg-info text-dark
+                {% else %}bg-success{% endif %}">
+                {{ inc.risk_level }}
+              </span>
+            </td>
+            <td class="text-muted">{{ inc.timestamp[:10] if inc.timestamp else '' }}</td>
+            <td>
+              <a href="/api/report/incident/{{ inc.id }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-download"></i>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const incidentInput   = document.getElementById('incidentInput');
+const analyzeBtn      = document.getElementById('analyzeBtn');
+const charCount       = document.getElementById('charCount');
+const analysisEmpty   = document.getElementById('analysisEmpty');
+const analysisLoading = document.getElementById('analysisLoading');
+const analysisResult  = document.getElementById('analysisResult');
+let currentIncidentId = null;
+
+incidentInput.addEventListener('input', () => {
+  charCount.textContent = `${incidentInput.value.length} / 3000 characters`;
+});
+
+document.querySelectorAll('.example-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    incidentInput.value = btn.dataset.text;
+    incidentInput.dispatchEvent(new Event('input'));
+  });
+});
+
+analyzeBtn.addEventListener('click', analyzeIncident);
+
+async function analyzeIncident() {
+  const description = incidentInput.value.trim();
+  if (description.length < 20) { alert('Please provide a more detailed description.'); return; }
+
+  analysisEmpty.classList.add('d-none');
+  analysisResult.classList.add('d-none');
+  analysisLoading.classList.remove('d-none');
+  analyzeBtn.disabled = true;
+
+  try {
+    const res  = await fetch('/api/incident/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ description }),
+    });
+    const data = await res.json();
+    analysisLoading.classList.add('d-none');
+    analyzeBtn.disabled = false;
+
+    if (!res.ok) {
+      alert(data.error || 'Analysis failed.');
+      analysisEmpty.classList.remove('d-none');
+      return;
+    }
+
+    currentIncidentId = data.incident_id;
+    renderResult(data);
+
+  } catch (e) {
+    analysisLoading.classList.add('d-none');
+    analyzeBtn.disabled = false;
+    analysisEmpty.classList.remove('d-none');
+    alert('Network error — please try again.');
+  }
+}
+
+function renderResult(data) {
+  const riskColors = { Critical: 'danger', High: 'warning', Medium: 'info', Low: 'success' };
+  const color = riskColors[data.risk_level] || 'secondary';
+
+  document.getElementById('riskBadgeContainer').innerHTML =
+    `<span class="badge bg-${color} fs-5 px-4 py-2">
+       <i class="bi bi-${color === 'danger' ? 'x-octagon' : 'exclamation-triangle'}-fill me-2"></i>
+       ${data.risk_level} Risk
+     </span>`;
+
+  document.getElementById('summaryText').textContent   = data.executive_summary || '—';
+  document.getElementById('rootCauseText').textContent = data.root_cause        || '—';
+
+  const toList = items =>
+    (Array.isArray(items) ? items : [items])
+      .map(i => `<li class="mb-1">${esc(i)}</li>`)
+      .join('');
+
+  document.getElementById('correctiveList').innerHTML =
+    `<ul class="mb-0 ps-3">${toList(data.corrective_actions || [])}</ul>`;
+  document.getElementById('preventiveList').innerHTML =
+    `<ul class="mb-0 ps-3">${toList(data.preventive_measures || [])}</ul>`;
+
+  analysisResult.classList.remove('d-none');
+}
+
+document.getElementById('downloadReportBtn').addEventListener('click', () => {
+  if (currentIncidentId) window.location.href = `/api/report/incident/${currentIncidentId}`;
+});
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+</script>
+{% endblock %}
