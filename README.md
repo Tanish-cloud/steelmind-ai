@@ -1,3 +1,14 @@
+---
+title: SteelMind AI
+emoji: 🛡️
+colorFrom: orange
+colorTo: blue
+sdk: docker
+app_port: 7860
+pinned: false
+short_description: AI-powered Industrial Safety Intelligence Platform
+---
+
 # SteelMind AI
 
 **AI-powered Industrial Safety Intelligence Platform for steel manufacturing plants.**
@@ -63,13 +74,26 @@ SteelMind-AI/
 
 ---
 
-## Setup
+## HF Spaces Setup
+
+Set the following in your Space's **Settings → Variables and Secrets**:
+
+| Variable | Description |
+|---|---|
+| `api_key` | Your Groq API key (get one free at console.groq.com) |
+| `FLASK_SECRET_KEY` | Any random string for Flask session signing |
+
+> **Note:** This Space runs on the free tier — uploaded documents and the knowledge base reset when the Space restarts.
+
+---
+
+## Local Setup
 
 ### 1. Clone and create a virtual environment
 
 ```bash
-git clone https://github.com/<your-username>/SteelMind-AI.git
-cd SteelMind-AI
+git clone https://github.com/Tanish-cloud/steelmind-ai.git
+cd steelmind-ai
 python -m venv venv
 
 # Windows
@@ -110,7 +134,7 @@ Go to **Upload Docs** and add PDF safety manuals, SOPs, or regulations. The chat
 
 - The SQLite database, FAISS index, and uploaded files are created at runtime and are **not** included in version control (see `.gitignore`). On a fresh clone, the app starts with an empty knowledge base.
 - Document uploads are **incremental** — uploading new PDFs merges them into the existing FAISS index without re-indexing previously uploaded documents.
-- Confidence/relevance scores are cosine-similarity based; scores in the 35–60% range typically indicate a strong, relevant match for the `all-MiniLM-L6-v2` embedding model.
+- Relevance scores are cosine-similarity based; scores in the 35–60% range typically indicate a strong, relevant match for the `all-MiniLM-L6-v2` embedding model.
 
 ---
 
